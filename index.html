@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тренажер по физической культуре</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 700px;
+    width: 100%;
+    padding: 40px;
+    animation: fadeIn 0.5s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  h1 {
+    color: #333;
+    text-align: center;
+    margin-bottom: 10px;
+    font-size: 28px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 30px;
+  }
+  .progress {
+    background: #eee;
+    height: 8px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    height: 100%;
+    transition: width 0.3s;
+  }
+  .question-num {
+    color: #764ba2;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .question {
+    font-size: 20px;
+    color: #333;
+    margin-bottom: 25px;
+    line-height: 1.4;
+  }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option {
+    background: #f5f7fa;
+    border: 2px solid #e0e4eb;
+    border-radius: 12px;
+    padding: 15px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 16px;
+    text-align: left;
+    color: #333;
+  }
+  .option:hover:not(:disabled) {
+    background: #eef1f7;
+    border-color: #764ba2;
+    transform: translateX(5px);
+  }
+  .option.correct {
+    background: #d4edda;
+    border-color: #28a745;
+    color: #155724;
+  }
+  .option.wrong {
+    background: #f8d7da;
+    border-color: #dc3545;
+    color: #721c24;
+  }
+  .option:disabled { cursor: not-allowed; }
+  .explanation {
+    margin-top: 20px;
+    padding: 15px;
+    background: #fff8e1;
+    border-left: 4px solid #ffc107;
+    border-radius: 8px;
+    color: #555;
+    display: none;
+  }
+  .explanation.show { display: block; animation: fadeIn 0.3s; }
+  .btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    border: none;
+    padding: 14px 30px;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(118, 75, 162, 0.4);
+  }
+  .result {
+    text-align: center;
+  }
+  .result-score {
+    font-size: 60px;
+    font-weight: bold;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 20px 0;
+  }
+  .result-text {
+    font-size: 22px;
+    color: #333;
+    margin-bottom: 10px;
+  }
+  .result-comment {
+    color: #666;
+    margin-bottom: 25px;
+    font-size: 16px;
+  }
+  .start-screen { text-align: center; }
+  .start-screen p {
+    color: #555;
+    margin: 15px 0;
+    line-height: 1.6;
+  }
+  .emoji { font-size: 60px; margin: 20px 0; }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<script>
+const questions = [
+  {
+    q: "В каком году состоялись первые современные Олимпийские игры?",
+    options: ["1896", "1900", "1888", "1912"],
+    correct: 0,
+    explanation: "Первые современные Олимпийские игры прошли в Афинах в 1896 году по инициативе Пьера де Кубертена."
+  },
+  {
+    q: "Какое физическое качество развивается при беге на длинные дистанции?",
+    options: ["Сила", "Гибкость", "Выносливость", "Координация"],
+    correct: 2,
+    explanation: "Бег на длинные дистанции — классическое средство развития общей выносливости."
+  },
+  {
+    q: "Сколько игроков в одной команде по баскетболу находится на площадке?",
+    options: ["6", "5", "7", "11"],
+    correct: 1,
+    explanation: "В баскетболе на площадке одновременно играют 5 человек от каждой команды."
+  },
+  {
+    q: "Что означает олимпийский девиз «Citius, Altius, Fortius»?",
+    options: [
+      "Вместе, дружно, смело",
+      "Быстрее, выше, сильнее",
+      "Смелее, точнее, сильнее",
+      "Равенство, братство, спорт"
+    ],
+    correct: 1,
+    explanation: "Олимпийский девод переводится с латыни как «Быстрее, выше, сильнее»."
+  },
+  {
+    q: "Как называется упражнение для развития гибкости?",
+    options: ["Приседание", "Шпагат", "Отжимание", "Подтягивание"],
+    correct: 1,
+    explanation: "Шпагат — одно из классических упражнений на развитие гибкости."
+  },
+  {
+    q: "Какова длина марафонской дистанции?",
+    options: ["40 км", "42 км 195 м", "45 км", "50 км"],
+    correct: 1,
+    explanation: "Официальная длина марафона — 42 километра 195 метров."
+  },
+  {
+    q: "Какой вид спорта НЕ входит в программу летних Олимпийских игр?",
+    options: ["Лёгкая атлетика", "Плавание", "Хоккей с шайбой", "Гимнастика"],
+    correct: 2,
+    explanation: "Хоккей с шайбой — зимний вид спорта, входит в программу зимних Олимпийских игр."
+  },
+  {
+    q: "Что такое разминка перед тренировкой?",
+    options: [
+      "Основная часть тренировки",
+      "Подготовка организма к нагрузке",
+      "Отдых после тренировки",
+      "Соревновательная разминка"
+    ],
+    correct: 1,
+    explanation: "Разминка подготавливает мышцы, суставы и сердечно-сосудистую систему к основной нагрузке и предотвращает травмы."
+  },
+  {
+    q: "Сколько периодов в баскетбольном матче (по правилам FIBA)?",
+    options: ["2", "3", "4", "5"],
+    correct: 2,
+    explanation: "Матч по правилам FIBA состоит из 4 периодов по 10 минут."
+  },
+  {
+    q: "Какое упражнение относится к силовым?",
+    options: ["Бег", "Подтягивание на перекладине", "Прыжки со скакалкой", "Йога"],
+    correct: 1,
+    explanation: "Подтягивание — базовое силовое упражнение, развивающее мышцы спины и рук."
+  },
+  {
+    q: "Кто считается основоположником современных Олимпийских игр?",
+    options: ["Дмитрий Отто", "Пьер де Кубертен", "Жак Рогге", "Томас Бах"],
+    correct: 1,
+    explanation: "Французский общественный деятель Пьер де Кубертен возродил Олимпийские игры в 1896 году."
+  },
+  {
+    q: "Какой цвет олимпийских колец символизирует Европу?",
+    options: ["Синий", "Чёрный", "Жёлтый", "Зелёный"],
+    correct: 0,
+    explanation: "Синее кольцо символизирует Европу. Чёрное — Африку, жёлтое — Азию, зелёное — Австралию, красное — Америку."
+  },
+  {
+    q: "Что измеряется с помощью динамометра?",
+    options: ["Рост", "Сила мышц", "Частота пульса", "Длина прыжка"],
+    correct: 1,
+    explanation: "Динамометр — прибор для измерения мышечной силы (кистевой, становой и др.)."
+  },
+  {
+    q: "Сколько человек в волейбольной команде на площадке?",
+    options: ["5", "6", "7", "8"],
+    correct: 1,
+    explanation: "В волейболе на площадке одновременно играют 6 человек от каждой команды."
+  },
+  {
+    q: "Какой пульс считается нормальным в покое у взрослого человека?",
+    options: ["40–50 уд/мин", "60–80 уд/мин", "90–110 уд/мин", "120–140 уд/мин"],
+    correct: 1,
+    explanation: "Нормальный пульс в покое у взрослого — 60–80 ударов в минуту."
+  },
+  {
+    q: "Как называется стойка на голове в гимнастике?",
+    options: ["Мост", "Свеча", "Ласточка", "Переворот"],
+    correct: 1,
+    explanation: "Стойка на голове с вытянутым телом называется «свеча»."
+  },
+  {
+    q: "Какой вид бега относится к спринту?",
+    options: ["100 м", "1500 м", "5000 м", "Марафон"],
+    correct: 0,
+    explanation: "Спринт — это бег на короткие дистанции: 60, 100, 200, 400 метров."
+  },
+  {
+    q: "Что такое закаливание?",
+    options: [
+      "Приём лекарственных препаратов",
+      "Повышение устойчивости организма к неблагоприятным факторам среды",
+      "Интенсивная тренировка мышц",
+      "Соревнование на выносливость"
+    ],
+    correct: 1,
+    explanation: "Закаливание — система тренировок, повышающая устойчивость организма к холоду, жаре и другим факторам."
+  },
+  {
+    q: "В каком виде спорта используется термин «фол»?",
+    options: ["Только в футболе", "Во многих командных видах спорта", "Только в хоккее", "Только в баскетболе"],
+    correct: 1,
+    explanation: "Термин «фол» (нарушение правил) используется в баскетболе, футболе, хоккее, гандболе и других видах."
+  },
+  {
+    q: "Какой витамин вырабатывается в коже под действием солнечного света?",
+    options: ["Витамин A", "Витамин B", "Витамин C", "Витамин D"],
+    correct: 3,
+    explanation: "Под действием ультрафиолета в коже синтезируется витамин D, необходимый для костей."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+const app = document.getElementById('app');
+
+function showStart() {
+  app.innerHTML = `
+    <div class="start-screen">
+      <div class="emoji">🏃‍♂️🏀🏆</div>
+      <h1>Тренажер по физической культуре</h1>
+      <p>Проверь свои знания: история спорта, правила, термины, Олимпийские игры и здоровый образ жизни.</p>
+      <p><b>Вопросов:</b> ${questions.length} &nbsp;•&nbsp; <b>Формат:</b> выбор одного ответа</p>
+      <button class="btn" onclick="startQuiz()">Начать тест</button>
+    </div>
+  `;
+}
+
+function startQuiz() {
+  current = 0;
+  score = 0;
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = questions[current];
+  const progress = ((current) / questions.length) * 100;
+  app.innerHTML = `
+    <h1>Тренажер по физкультуре</h1>
+    <div class="progress"><div class="progress-bar" style="width:${progress}%"></div></div>
+    <div class="question-num">Вопрос ${current + 1} из ${questions.length}</div>
+    <div class="question">${q.q}</div>
+    <div class="options" id="options">
+      ${q.options.map((opt, i) => `<button class="option" onclick="selectAnswer(${i})">${opt}</button>`).join('')}
+    </div>
+    <div class="explanation" id="explanation"></div>
+    <button class="btn" id="nextBtn" style="display:none" onclick="nextQuestion()">
+      ${current === questions.length - 1 ? 'Показать результат' : 'Следующий вопрос →'}
+    </button>
+  `;
+}
+
+function selectAnswer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const buttons = document.querySelectorAll('.option');
+  buttons.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === q.correct) b.classList.add('correct');
+    else if (idx === i) b.classList.add('wrong');
+  });
+  if (i === q.correct) score++;
+  const expl = document.getElementById('explanation');
+  expl.innerHTML = `<b>${i === q.correct ? '✅ Верно!' : '❌ Неверно.'}</b> ${q.explanation}`;
+  expl.classList.add('show');
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) showResult();
+  else showQuestion();
+}
+
+function showResult() {
+  const percent = Math.round((score / questions.length) * 100);
+  let comment = '', emoji = '';
+  if (percent === 100) { comment = 'Превосходно! Ты настоящий эксперт!'; emoji = '🏆'; }
+  else if (percent >= 80) { comment = 'Отличный результат! Так держать!'; emoji = '🥇'; }
+  else if (percent >= 60) { comment = 'Хорошо, но есть куда расти.'; emoji = '🥈'; }
+  else if (percent >= 40) { comment = 'Неплохо, но стоит повторить материал.'; emoji = '🥉'; }
+  else { comment = 'Нужно подтянуть знания. Попробуй ещё раз!'; emoji = '📚'; }
+
+  app.innerHTML = `
+    <div class="result">
+      <div class="emoji">${emoji}</div>
+      <h1>Результат</h1>
+      <div class="result-score">${score} / ${questions.length}</div>
+      <div class="result-text">Правильных ответов: ${percent}%</div>
+      <div class="result-comment">${comment}</div>
+      <button class="btn" onclick="startQuiz()">Пройти заново</button>
+      <button class="btn" style="background:#eee;color:#333;margin-top:10px" onclick="showStart()">На главную</button>
+    </div>
+  `;
+}
+
+showStart();
+</script>
+</body>
+</html>
